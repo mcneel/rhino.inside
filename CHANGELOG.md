@@ -1,5 +1,8 @@
 # Change Log
 
+## [8.0.8]
+- Add .NET 10, the default in Rhino 8.36 and later
+
 ## [8.0.7]
 - Improved Resolver (use load context api)
 
