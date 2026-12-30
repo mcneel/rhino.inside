@@ -1,0 +1,88 @@
+# Builds the Rhino.Inside API reference with owl and publishes it to Heroku, for
+# https://developer.rhino3d.com/api/rhinoinside/. Mirrors build_docs.yaml in mcneel/Rhino.Testing.
+
+name: Build Docs
+
+permissions:
+  contents: read
+
+on:
+  # build.yaml calls this after a release
+  workflow_call:
+    inputs:
+      deploy:
+        type: boolean
+        default: true
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: Push the built site to Heroku
+        type: boolean
+        default: true
+
+env:
+  SLUG: rhinoinside
+  HEROKU_APP: mcneel-apidocs-rhinoinside
+  TITLE: Rhino.Inside API
+
+jobs:
+  build_docs:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Install node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install dotnet 10.0
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Install owl
+        run: dotnet tool install McNeel.Owl --tool-path owl-bin
+
+      # net48 has a slightly different Resolver, which is not documented here
+      - name: Build docs
+        run: |
+          ./owl-bin/owl build src/RhinoInside/RhinoInside.csproj \
+            --tfm net10.0 \
+            -c Release \
+            --name "${{ env.TITLE }}" \
+            --link RhinoCommon=/api/rhinocommon \
+            --out deploy \
+            --base /api/${{ env.SLUG }} \
+            --site-url https://developer.rhino3d.com \
+            --server \
+            --quiet
+
+      - name: Upload model
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.SLUG }}-model
+          path: .owl/json
+          include-hidden-files: true
+          if-no-files-found: error
+
+      - name: Deploy to Heroku
+        if: inputs.deploy
+        run: |
+          cd deploy
+          git init -q
+          git config user.email "bozo@mcneel.com"
+          git config user.name "Bozo"
+          git remote add heroku https://heroku:${{ secrets.HEROKU_API_KEY_EHSAN }}@git.heroku.com/${{ env.HEROKU_APP }}.git
+          git add .
+          git commit -q -m "publish ${{ env.TITLE }} from github.com/mcneel/rhino.inside: ${{ github.ref_name }}"
+          git push heroku HEAD:master --force
+
+      - name: Clear the CloudFront cache
+        if: inputs.deploy
+        run: |
+          curl --fail-with-body --location 'https://api.mcneel.com/cloudfront/invalidate' \
+            --header 'Authorization: Basic ${{ secrets.MCNEEL_API_KEY }}' \
+            --header 'Content-Type: application/json' \
+            --data '{"url":"https://developer.rhino3d.com/api/${{ env.SLUG }}/*"}'
