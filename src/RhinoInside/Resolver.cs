@@ -87,7 +87,7 @@ namespace RhinoInside
       using (var baseKey = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(baseName))
       {
         string[] children = baseKey.GetSubKeyNames();
-        Array.Sort(children);
+        Array.Sort(children, RhinoFinder.CompareVersionKeys);
         string versionName = "";
         for (int i = children.Length - 1; i >= 0; i--)
         {
