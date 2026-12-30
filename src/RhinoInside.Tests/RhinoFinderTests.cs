@@ -18,6 +18,54 @@ namespace RhinoInside.Tests
       Assert.AreEqual(new[] { "Other", "8.0", "9.0", "10.0" }, keys);
     }
 
+    [DllImport("advapi32.dll")]
+    static extern int RegOverridePredefKey(IntPtr hKey, IntPtr hNewHKey);
+
+    [Test, Platform("Win"), TestCase(false, "9.0"), TestCase(true, "10.0")]
+    public void TestFindRhino_Windows(bool useLatest, string expected)
+    {
+      var localMachine = new IntPtr(unchecked((int) 0x80000002));
+      string id = "RhinoFinderTests-" + Guid.NewGuid();
+      string installs = Path.Combine(Path.GetTempPath(), id);
+
+      // Stands in for HKLM in this process only, so the real Rhino keys are never touched
+      using var fakeLocalMachine = Microsoft.Win32.Registry.CurrentUser.CreateSubKey($@"Software\{id}");
+      try
+      {
+        foreach (string version in new[] { "9.0", "10.0" })
+        {
+          string corePath = Path.Combine(installs, version, "System", "RhinoCore.dll");
+          Directory.CreateDirectory(Path.GetDirectoryName(corePath));
+          File.WriteAllText(corePath, "");
+          using var installKey = fakeLocalMachine.CreateSubKey($@"SOFTWARE\McNeel\Rhinoceros\{version}\Install");
+          installKey.SetValue("CoreDllPath", corePath);
+        }
+
+        Assert.AreEqual(0, RegOverridePredefKey(localMachine, fakeLocalMachine.Handle.DangerousGetHandle()));
+
+        string expectedPath = Path.Combine(installs, expected, "System");
+        Assert.IsTrue(RhinoFinder.TryFindRhino_Windows(9, useLatest, out string rhinoPath));
+        Assert.AreEqual(expectedPath, rhinoPath);
+
+#if NETFRAMEWORK
+        // Private, because the public property caches the first Rhino it finds
+        var find = typeof(Resolver).GetMethod("FindRhinoSystemDirectory", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+        Resolver.UseLatest = useLatest;
+        Assert.AreEqual(expectedPath, find.Invoke(null, null));
+#endif
+      }
+      finally
+      {
+#if NETFRAMEWORK
+        Resolver.UseLatest = false;
+#endif
+        RegOverridePredefKey(localMachine, IntPtr.Zero);
+        Microsoft.Win32.Registry.CurrentUser.DeleteSubKeyTree($@"Software\{id}", false);
+        if (Directory.Exists(installs))
+          Directory.Delete(installs, recursive: true);
+      }
+    }
+
 #if NET7_0_OR_GREATER
     readonly string _tempPath = Path.GetTempPath();
     readonly List<string> _searchPaths = new();
