@@ -5,6 +5,7 @@
 - Support the RhinoCore build on macOS: load libRhinoLibrary.dylib and find assemblies and plug-ins in the folder it is in
 - Allow a trailing slash on the Rhino path passed to `Resolver.Initialize`
 - Find RhinoWIP and RhinoBETA on macOS. A released Rhino of the same major version is always used first
+- Fix `useLatest` on Windows picking Rhino 9 over Rhino 10
 
 ## [9.0.26314.20380]
 - Find Grasshopper and other bundled plug-ins on macOS

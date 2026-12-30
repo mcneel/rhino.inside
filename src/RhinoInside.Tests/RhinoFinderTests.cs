@@ -10,6 +10,14 @@ namespace RhinoInside.Tests
   [TestFixture]
   public class RhinoFinderTests
   {
+    [Test]
+    public void TestVersionKeysSortAsNumbers()
+    {
+      string[] keys = { "10.0", "9.0", "Other", "8.0" };
+      Array.Sort(keys, RhinoFinder.CompareVersionKeys);
+      Assert.AreEqual(new[] { "Other", "8.0", "9.0", "10.0" }, keys);
+    }
+
 #if NET7_0_OR_GREATER
     readonly string _tempPath = Path.GetTempPath();
     readonly List<string> _searchPaths = new();

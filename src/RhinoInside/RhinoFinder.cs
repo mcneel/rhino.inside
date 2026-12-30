@@ -16,7 +16,7 @@ namespace RhinoInside
 
       using var baseKey = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(baseName);
       string[] children = baseKey.GetSubKeyNames();
-      Array.Sort(children);
+      Array.Sort(children, CompareVersionKeys);
       string versionName = "";
       for (int i = children.Length - 1; i >= 0; i--)
       {
@@ -153,6 +153,14 @@ namespace RhinoInside
       }
 
       throw new RhinoInsideInitializationException("Can not find Rhino >=8 installation");
+    }
+
+    public static int CompareVersionKeys(string a, string b)
+    {
+      // As text, "10.0" sorts before "9.0"
+      double.TryParse(a, NumberStyles.Any, CultureInfo.InvariantCulture, out double x);
+      double.TryParse(b, NumberStyles.Any, CultureInfo.InvariantCulture, out double y);
+      return x.CompareTo(y);
     }
 
     static bool TryGetAppMajorVersion_macOS(string rhPath, out int major)
