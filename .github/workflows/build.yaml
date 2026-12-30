@@ -121,3 +121,12 @@ jobs:
 
       - name: Push packages to nuget.org
         run: dotnet nuget push '*.nupkg' --skip-duplicate -s https://api.nuget.org/v3/index.json -k ${{ steps.nuget_login.outputs.NUGET_API_KEY }}
+
+  docs:
+    needs: [ publish ]
+    # disabled until HEROKU_API_KEY_EHSAN and MCNEEL_API_KEY are added to this repo
+    if: false
+    permissions:
+      contents: read
+    uses: ./.github/workflows/build_docs.yaml
+    secrets: inherit
