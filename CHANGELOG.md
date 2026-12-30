@@ -7,6 +7,7 @@
 - Find RhinoWIP and RhinoBETA on macOS. A released Rhino of the same major version is always used first
 - Fix `useLatest` on Windows picking Rhino 9 over Rhino 10
 - Fix a crash on macOS when a program that is not in an .app starts Rhino with its UI
+- Add `Launcher` to run your program with Rhino and its UI (macOS, moved from Rhino.Testing). Pass your own `ILauncher` to launch Rhino another way
 
 ## [9.0.26314.20380]
 - Find Grasshopper and other bundled plug-ins on macOS

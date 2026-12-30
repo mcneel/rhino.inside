@@ -8,6 +8,7 @@
     <SignAssembly>True</SignAssembly>
     <AssemblyOriginatorKeyFile>Rhino.Inside.snk</AssemblyOriginatorKeyFile>
     <NoWarn>$(NoWarn);IDE0130</NoWarn>
+    <NoWarn>$(NoWarn);SYSLIB1054</NoWarn>
   </PropertyGroup>
 
   <!-- nuget properties -->
@@ -46,6 +47,7 @@
     <When Condition="$(TargetFramework.StartsWith('net48'))">
       <ItemGroup>
         <Compile Remove="Resolver_NetCore.cs" />
+        <Compile Remove="*Launcher*.cs" />
       </ItemGroup>
     </When>
     <Otherwise>
