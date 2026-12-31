@@ -13,6 +13,7 @@
   <ItemGroup>
     <ProjectReference Include="..\RhinoInside\RhinoInside.csproj" />
     <ProjectReference Include="..\RhinoInside.TestClient\RhinoInside.TestClient.csproj" />
+    <ProjectReference Include="..\RhinoInside.TestLauncher\RhinoInside.TestLauncher.csproj" />
   </ItemGroup>
 
   <ItemGroup>

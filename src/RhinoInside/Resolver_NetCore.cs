@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Text;
 using System.Reflection;
 using System.Runtime.Loader;
 using System.Runtime.InteropServices;
@@ -99,6 +100,7 @@ namespace RhinoInside
     static void PrepareRhinoEnv()
     {
       SetupXamarin();
+      EnsureBundleExecutable();
 
       s_rhinoLibraryPath = FindRhinoLibrary();
       nint rhinoLibraryHandle = NativeLibrary.Load(s_rhinoLibraryPath);
@@ -156,6 +158,47 @@ namespace RhinoInside
         Marshal.WriteInt32(coreClrDomainIdPtr, AppDomain.CurrentDomain.Id);
       }
     }
+
+    // Rhino crashes when it starts with its UI in a program that has no bundle executable name,
+    // and a program that is not in an .app has none
+    static void EnsureBundleExecutable()
+    {
+      if (!RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
+        return;
+
+      IntPtr info = CFBundleGetInfoDictionary(CFBundleGetMainBundle());
+      IntPtr key = CreateCFString("CFBundleExecutable");
+      if (info != IntPtr.Zero && CFDictionaryGetValue(info, key) == IntPtr.Zero)
+        CFDictionarySetValue(info, key, CreateCFString(AppDomain.CurrentDomain.FriendlyName));
+    }
+
+    static IntPtr CreateCFString(string value)
+    {
+      const uint UTF8 = 0x08000100;
+      return CFStringCreateWithCString(IntPtr.Zero, Encoding.UTF8.GetBytes(value + "\0"), UTF8);
+    }
+
+    const string CF = "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation";
+
+    [DllImport(CF)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]
+    static extern IntPtr CFBundleGetMainBundle();
+
+    [DllImport(CF)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]
+    static extern IntPtr CFBundleGetInfoDictionary(IntPtr bundle);
+
+    [DllImport(CF)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]
+    static extern IntPtr CFDictionaryGetValue(IntPtr dictionary, IntPtr key);
+
+    [DllImport(CF)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]
+    static extern void CFDictionarySetValue(IntPtr dictionary, IntPtr key, IntPtr value);
+
+    [DllImport(CF)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.SafeDirectories)]
+    static extern IntPtr CFStringCreateWithCString(IntPtr allocator, byte[] value, uint encoding);
 
     static void ExecuteLoadProc(AssemblyLoadContext context)
     {

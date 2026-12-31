@@ -9,6 +9,8 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "RhinoInside.TestClient", "R
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "RhinoInside.Tests", "RhinoInside.Tests\RhinoInside.Tests.csproj", "{21CB2FA0-027F-40FB-B02A-E378BB2F6998}"
 EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "RhinoInside.TestLauncher", "RhinoInside.TestLauncher\RhinoInside.TestLauncher.csproj", "{5B0E6C0D-3A57-4B0E-9C57-7E2D1F4A86B3}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -27,6 +29,10 @@ Global
 		{21CB2FA0-027F-40FB-B02A-E378BB2F6998}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{21CB2FA0-027F-40FB-B02A-E378BB2F6998}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{21CB2FA0-027F-40FB-B02A-E378BB2F6998}.Release|Any CPU.Build.0 = Release|Any CPU
+		{5B0E6C0D-3A57-4B0E-9C57-7E2D1F4A86B3}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{5B0E6C0D-3A57-4B0E-9C57-7E2D1F4A86B3}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{5B0E6C0D-3A57-4B0E-9C57-7E2D1F4A86B3}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{5B0E6C0D-3A57-4B0E-9C57-7E2D1F4A86B3}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
