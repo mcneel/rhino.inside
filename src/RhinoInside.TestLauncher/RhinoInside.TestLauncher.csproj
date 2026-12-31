@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>rhinoinside-testlauncher</AssemblyName>
+    <OutputType>Exe</OutputType>
+    <NoWarn>$(NoWarn);SYSLIB1054</NoWarn>
+  </PropertyGroup>
+
+  <!-- Launcher is not in net48. Empty instead of left out, so the solution still builds with "framework net48" -->
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net48'">
+    <OutputType>Library</OutputType>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\RhinoInside\RhinoInside.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="RhinoCommon" Version="$(RhinoAPIVersion)" ExcludeAssets="runtime" />
+  </ItemGroup>
+</Project>

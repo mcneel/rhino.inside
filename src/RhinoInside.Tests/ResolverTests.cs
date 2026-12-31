@@ -10,7 +10,7 @@ namespace RhinoInside.Tests
   [TestFixture]
   public class ResolverTests
   {
-    [Test]
+    [Test, StartsRhino]
     public void TestRhinoCore()
     {
       // ensures this error is detected:
@@ -21,7 +21,7 @@ namespace RhinoInside.Tests
       RhinoCoreUtils.RunRhinoCore();
     }
 
-    [Test]
+    [Test, StartsRhino]
     public void TestMeshFromBrep()
     {
       var p = RunRhinoInsideTest("test_MeshFromBrep");

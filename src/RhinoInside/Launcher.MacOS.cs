@@ -67,7 +67,9 @@ namespace RhinoInside
         RhinoApp.InvokeOnUiThread(new Action(() => ExitNow(exitCode)));
       }
 
-      // A normal exit loses the exit code, or makes Rhino complain that it was not closed properly
+      // RhinoApp.Exit does not exit cleanly inside another program, and can not return the exit code
+      // RhinoCore.Dispose does nothing, or closes Rhino but leaves the process hanging
+      // Environment.Exit makes Rhino complain that it was not closed properly, or crashes and loses the exit code
       static void ExitNow(int exitCode)
       {
         Console.Out.Flush();
