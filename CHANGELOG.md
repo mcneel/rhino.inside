@@ -1,7 +1,8 @@
 # Change Log
 
-## [8.0.8]
+## [Unreleased]
 - Add .NET 10, the default in Rhino 8.36 and later
+- Version numbers now have the build date, like Rhino.Inside 9
 
 ## [8.0.7]
 - Improved Resolver (use load context api)
