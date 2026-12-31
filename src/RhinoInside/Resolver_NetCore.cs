@@ -47,22 +47,61 @@ namespace RhinoInside
       s_initialized = true;
     }
 
+    /// <summary>
+    /// The RhinoLibrary loaded by PrepareRhinoEnv.
+    /// </summary>
+    static string s_rhinoLibraryPath;
+
+    /// <summary>
+    /// RhinoLibrary locations relative to RhinoSystemDirectory, in the order they are tried.
+    /// Listing every layout lets one Rhino.Inside work with a full Rhino and with the
+    /// RhinoCore build, as the search paths below do.
+    /// </summary>
+    static IEnumerable<string> RhinoLibraryCandidates()
+    {
+      if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
+      {
+        yield return "RhinoLibrary.dll";
+      }
+      else if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
+      {
+        // Rhino.app
+        yield return "RhinoLibrary.framework/Versions/A/RhinoLibrary";
+        // RhinoCore
+        yield return "libRhinoLibrary.dylib";
+      }
+      else if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
+      {
+        yield return "libRhinoLibrary.so";
+      }
+      else
+        throw new RhinoInsideInitializationException($"Unsupported platform");
+    }
+
+    /// <summary>
+    /// The first RhinoLibrary candidate that exists, or the first candidate when none does,
+    /// so that loading it reports the file a full Rhino would have.
+    /// </summary>
+    static string FindRhinoLibrary()
+    {
+      string first = null;
+      foreach (var candidate in RhinoLibraryCandidates())
+      {
+        var path = Path.Combine(RhinoSystemDirectory, candidate);
+        if (File.Exists(path))
+          return path;
+        first ??= path;
+      }
+      return first;
+    }
+
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)] delegate void SetLoaderProc(Action p);
     static void PrepareRhinoEnv()
     {
       SetupXamarin();
 
-      nint rhinoLibraryHandle = 0;
-      if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
-      {
-        rhinoLibraryHandle = NativeLibrary.Load(Path.Combine(RhinoSystemDirectory, "RhinoLibrary.dll"));
-      }
-      else if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
-      {
-        rhinoLibraryHandle = NativeLibrary.Load(Path.Combine(RhinoSystemDirectory, "RhinoLibrary.framework/Versions/A/RhinoLibrary"));
-      }
-      else
-        throw new RhinoInsideInitializationException($"Unsupported platform");
+      s_rhinoLibraryPath = FindRhinoLibrary();
+      nint rhinoLibraryHandle = NativeLibrary.Load(s_rhinoLibraryPath);
 
       try
       {
@@ -120,8 +159,21 @@ namespace RhinoInside
 
     static void ExecuteLoadProc(AssemblyLoadContext context)
     {
-      int dotnetMajor = Environment.Version.Major;
-      TryGetAssemblyPathFromName($"dotnetstart.{dotnetMajor}", out string dotnetstartLib);
+      // Revert to this once dotnetstart.10.dll is available.
+      // int dotnetMajor = Environment.Version.Major;
+      // TryGetAssemblyPathFromName($"dotnetstart.{dotnetMajor}", out string dotnetstartLib);
+
+      // 2026.03.25 - Luis Fraguada
+      // Temp workaround to build against .net10 and find dotnetstart.9.dll until dotnetstart.10.dll is available. 
+      // We should remove this loop and directly look for dotnetstart.10.dll once it's available.
+      string dotnetstartLib = null;
+      for (int version = Environment.Version.Major; version >= 8; --version)
+      {
+        if (TryGetAssemblyPathFromName($"dotnetstart.{version}", out dotnetstartLib))
+          break;
+      }
+      if (dotnetstartLib is null)
+        throw new RhinoInsideInitializationException($"Could not find dotnetstart dll for .NET {Environment.Version.Major} or earlier in '{RhinoSystemDirectory}'");
       var assembly = context.LoadFromAssemblyPath(dotnetstartLib);
       var programType = assembly?.GetType("dotnetstart.DotNetInitialization");
       var method = programType?.GetMethod("Start");
@@ -173,7 +225,7 @@ namespace RhinoInside
       if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
       {
         if (!string.IsNullOrEmpty(name) && name == "RhinoLibrary")
-          return NativeLibrary.Load(Path.Combine(RhinoSystemDirectory, "RhinoLibrary.framework/Versions/A/RhinoLibrary"));
+          return NativeLibrary.Load(s_rhinoLibraryPath);
       }
 
       return IntPtr.Zero;
@@ -189,10 +241,10 @@ namespace RhinoInside
       }
 
       // load Microsoft.macOS in the default context as xamarin initialization requires it there
-      if (name == "Microsoft.macOS")
-      {
-        return default;
-      }
+      // if (name == "Microsoft.macOS")
+      // {
+      //   return default;
+      // }
 
       if (TryGetAssemblyPathFromName(name, out var path))
       {
@@ -248,11 +300,18 @@ namespace RhinoInside
     {
       if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
       {
+        // Rhino.app
         yield return Path.Combine(RhinoSystemDirectory, "RhCore.framework/Resources");
+        // RhinoCore
+        yield return Path.Combine(RhinoSystemDirectory);
       }
       else if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
       {
         yield return Path.Combine(RhinoSystemDirectory, "netcore");
+        yield return Path.Combine(RhinoSystemDirectory);
+      }
+      else if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
+      { 
         yield return Path.Combine(RhinoSystemDirectory);
       }
 
@@ -260,11 +319,20 @@ namespace RhinoInside
       {
         yield return path;
 
-        // Grasshopper.dll is here
-        yield return Path.Combine(path, @"Grasshopper");
+        // Each plug-in has its own folder in Rhino.app, e.g. GrasshopperPlugin.rhp/Grasshopper.dll.
+        // Elsewhere a .rhp is a file, so nothing matches.
+        if (Directory.Exists(path))
+        {
+          foreach (var pluginDirectory in Directory.EnumerateDirectories(path, "*.rhp"))
+            yield return pluginDirectory;
+        }
+
+        // Grasshopper.dll is here everywhere else: Windows, Linux and the Mac RhinoCore build
+        yield return Path.Combine(path, "Grasshopper");
 
         // RhinoCodePluginGH is here
-        yield return Path.Combine(path, @"Grasshopper\Components");
+        yield return Path.Combine(path, "GrasshopperPlugin.rhp", "Components");
+        yield return Path.Combine(path, "Grasshopper", "Components");
       }
 
       yield return Path.GetDirectoryName(typeof(Resolver).Assembly.Location);
@@ -274,14 +342,22 @@ namespace RhinoInside
     {
       if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
       {
-        const string MANAGED_PLUGINS = "RhCore.framework/Versions/A/Resources/ManagedPlugIns";
+        // Must match the path Rhino uses (not Versions/A), or Grasshopper finds its components twice and shows a conflict dialog
+        const string MANAGED_PLUGINS = "RhCore.framework/Resources/ManagedPlugIns";
+        // Rhino.app
         yield return Path.Combine(RhinoSystemDirectory, MANAGED_PLUGINS);
+        // RhinoCore
+        yield return Path.Combine(RhinoSystemDirectory, "Plug-ins");
       }
-      else if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
+      else if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows) || RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
       {
         const string PLUGINS = "Plug-ins";
         yield return Path.Combine(RhinoSystemDirectory, PLUGINS);
         yield return Path.Combine(Path.GetDirectoryName(RhinoSystemDirectory), PLUGINS);
+      }
+      else
+      {
+        throw new RhinoInsideInitializationException($"Unsupported platform");
       }
     }
   }
